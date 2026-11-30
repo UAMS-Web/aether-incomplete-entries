@@ -14,7 +14,45 @@
         }
     ],
     "dictionaries": ["project-words"],
-    "overrides": [],
+    // Each entry admits words for the files named and nowhere else. The guard scripts under scripts/ are
+    // copies of the uams-statamic originals (their headers cite the tickets) whose comments and function names
+    // use PHP token names and coinages; the tests use fixture handles and variable names; the issue templates use
+    // the writing-issues skill's own word for the opening paragraph.
+    "overrides": [
+        {
+            "filename": ["scripts/**"],
+            "words": [
+                "ENCAPSED",
+                "fatals",
+                "heredocs",
+                "mitydigital",
+                "narrowings",
+                "nparatest",
+                "NULLSAFE",
+                "reroots",
+                "sitemapamic",
+                "ungated",
+                "unparseable",
+                "VARARG"
+            ]
+        },
+        {
+            "filename": ["tests/Integration/IncompletePublishedEntriesPermissionTest.php"],
+            "words": ["configurer"]
+        },
+        {
+            "filename": ["tests/Integration/IncompletePublishedEntriesWidgetTest.php"],
+            "words": ["blueprintless", "xuser"]
+        },
+        {
+            "filename": ["tests/Integration/Services/EntryValidation/EntryValidatorTest.php"],
+            "words": ["Chekov", "Hikaru", "Nyota", "Pavel", "Uhura"]
+        },
+        {
+            "filename": [".github/ISSUE_TEMPLATE/*.md"],
+            "words": ["Lede"]
+        }
+    ],
     // scripts/spell.mjs reads files with --dot so .github/ and .githooks/ are checked, which also makes
     // every other dot-path reachable. Each exclusion below is deliberate.
     // .claude/, .agents/ and .cursor/ hold the files the sync writes: their spelling is checked at

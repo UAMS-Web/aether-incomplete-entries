@@ -22,7 +22,7 @@ use UAMSWeb\Aether\IncompleteEntries\Widgets\IncompletePublishedEntries;
 // and users. Under the plain TestCase those writes land in the SHARED `content/` and
 // `resources/blueprints/` trees, and the create/delete cycle races concurrent workers'
 // Stache traversals, `SplFileInfo::getMTime(): stat failed` on a file this test had
-// just removed, failing unrelated tests. StacheIsolatedTestCase repoints every store
+// just removed, failing unrelated tests. StacheIsolatedTestCase points every store
 // and the blueprint directory at per-worker tokenized throwaway roots, so nothing here
 // is visible to another worker.
 
@@ -84,7 +84,7 @@ function incompleteWidgetCreateFailingEntry(string $collection, string $slug, st
  * Create the fixtures for the cross-user cache-leak tests (UAMS-Web/uams-statamic-archive#860): an in-memory
  * collection blueprint with a required field, one published entry that FAILS
  * validation (missing the required field) and one that PASSES, plus a super user
- * and a permissionless user. Skips the test when the content path cannot persist
+ * and a user with no permissions. Skips the test when the content path cannot persist
  * the collection (e.g. a read-only env), mirroring the repo's content/ skips.
  *
  * @return array{failingId: string, superEmail: string, restrictedEmail: string}
@@ -207,7 +207,7 @@ afterEach(function (): void {
             $blueprint->delete();
         }
 
-        // No resources/ directory sweep here: StacheIsolatedTestCase repoints the
+        // No resources/ directory sweep here: StacheIsolatedTestCase points the
         // blueprint directory at a per-worker throwaway root and wipes it in tearDown,
         // so nothing was ever written under resources/. Sweeping that path now would
         // reach into the REAL tree for a handle this test does not own.
@@ -238,7 +238,7 @@ afterEach(function (): void {
  * Mutation: 100% on UAMSWeb\Aether\IncompleteEntries\Widgets\IncompletePublishedEntries (106 mutants, --covered-only).
  */
 it('returns a view with the entries collection and title', function (): void {
-    // Statamic's `whereStatus()` resolves a collection per matched handle and fatals with
+    // Statamic's `whereStatus()` resolves a collection per matched handle and fails with
     // `handle() on null` when the Stache holds NO collections at all (verified against an
     // empty isolated Stache). Production always has collections, so these two cases mean
     // "collections exist, nothing fails validation", give them one so the scenario is the
@@ -266,7 +266,7 @@ it('returns a view with the entries collection and title', function (): void {
 });
 
 it('returns no entries when the limit config is zero', function (): void {
-    // Statamic's `whereStatus()` resolves a collection per matched handle and fatals with
+    // Statamic's `whereStatus()` resolves a collection per matched handle and fails with
     // `handle() on null` when the Stache holds NO collections at all (verified against an
     // empty isolated Stache). Production always has collections, so these two cases mean
     // "collections exist, nothing fails validation", give them one so the scenario is the
@@ -287,7 +287,7 @@ it('returns no entries when the limit config is zero', function (): void {
 
 it('does not starve a high-privilege user when a low-privilege user warms the cache (#860)', function (): void {
     // Correctness side of the leak: whoever warms the shared cache must not fix
-    // what others see. A permissionless user warms first (and sees nothing), then
+    // what others see. A user with no permissions warms first (and sees nothing), then
     // a super user must still see the failing entry from the same shared cache.
     $fixtures = setUpIncompleteWidgetCrossUserFixtures();
     Cache::flush();
@@ -311,7 +311,7 @@ it('does not starve a high-privilege user when a low-privilege user warms the ca
 
 it("does not leak a high-privilege user's list to a low-privilege user via the cache (#860)", function (): void {
     // Information-leak side: a super user warms the shared cache (and sees the
-    // failing entry); a permissionless user reading the same cache must still see
+    // failing entry); a user with no permissions reading the same cache must still see
     // nothing, the per-user view filter runs on read, after the cache.
     $fixtures = setUpIncompleteWidgetCrossUserFixtures();
     Cache::flush();

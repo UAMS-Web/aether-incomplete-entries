@@ -19,7 +19,7 @@ it('routes a custom condition through its port, parsing params as the editor doe
         ->and($validator->evaluateCondition('syndication_query', 'custom notSyndicated', ['syndication_query' => false]))->toBeTrue();
 });
 
-it('reads an unported custom condition as hidden, like the editor, and logs it', function (): void {
+it('reads a custom condition not yet ported as hidden, like the editor, and logs it', function (): void {
     $log = Log::spy();
 
     $passes = app(EntryValidator::class)->evaluateCondition('picks', 'custom noSuchCondition:a', ['picks' => 'a']);
