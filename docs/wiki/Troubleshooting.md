@@ -25,7 +25,7 @@ The widget shows `This audit runs in the background and has not completed yet, s
 
 The widget shows `Entries have been saved since this audit ran`, followed by how long ago.
 
-**Cause:** saving an entry records the time but does not rescan, because a scan takes more than a minute. The list is the last scan's result until the next one replaces it.
+**Cause:** saving an entry records the time but does not scan again, because a scan takes more than a minute. The list is the last scan's result until the next one replaces it.
 
 **Fix:** none is needed. The next hourly scan clears the message, or run the command by hand to refresh the list now.
 
@@ -39,7 +39,7 @@ The widget shows `Only N of M published entries were checked, so this list is in
 
 ## An entry I fixed is still listed
 
-**Cause:** the list is the last scan's result, and a save does not rescan.
+**Cause:** the list is the last scan's result, and a save does not scan again.
 
 **Fix:** wait for the next scan, or run `php artisan cp:scan-incomplete-published-entries`. If the entry is still listed after a fresh scan, it still fails validation: open its edit form and look for a field with an error message.
 
@@ -75,7 +75,7 @@ The entry is listed, and the log holds:
 EntryValidator: field preProcess failed; treating entry as failing validation
 ```
 
-**Cause:** Statamic threw while reading the entry's field values, usually because a field holds data in a shape its fieldtype cannot read. The log line carries the entry id, collection and exception class.
+**Cause:** Statamic threw while reading the entry's field values, usually because a field holds data in a shape its field type cannot read. The log line carries the entry id, collection and exception class.
 
 **Fix:** open the entry in the editor, find the malformed field, and save the entry in a valid shape.
 

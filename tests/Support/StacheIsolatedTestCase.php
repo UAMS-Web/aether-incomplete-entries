@@ -76,7 +76,7 @@ abstract class StacheIsolatedTestCase extends TestCase
      * case calls first (with its own `tests/__fixtures__/dev-null`) and this class calls
      * again (with the throwaway root). The upstream version splits on `/dev-null`, which
      * matches neither store path the second time, so it appends the whole absolute store
-     * path to the root; a drive letter and colon in that path make it unwritable on
+     * path to the root; a drive letter and colon in that path make it unusable as a directory on
      * Windows. Keep only the part of each store's directory below its `/dev-null/` segment
      * (already re-rooted), or else below the `/__fixtures__/` directory (not yet re-rooted); a store kept elsewhere gets a directory named for its key.
      */

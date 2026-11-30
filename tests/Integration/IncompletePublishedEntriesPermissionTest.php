@@ -22,7 +22,7 @@ use UAMSWeb\Aether\IncompleteEntries\Widgets\IncompletePublishedEntries;
 // permissions. Statamic checks them through its entry policy (`can('view', $entry)`),
 // the call the widget's read path makes for each stored candidate, and a Statamic
 // release that changes how those checks resolve (statamic/cms 6.40.0 sped them up)
-// must not change who sees what. The super user, the permissionless user and the
+// must not change who sees what. The super user, the user with no permissions and the
 // signed-out reader are pinned in IncompletePublishedEntriesWidgetTest.
 
 const PERMISSION_SCAN_COLLECTION_A = 'permission_scan_a';

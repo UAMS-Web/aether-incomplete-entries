@@ -81,7 +81,7 @@ it('passes over a key whose value JavaScript reads as false, and takes one it re
     'false is passed over' => [false, 'captain', false],
     'zero is passed over' => [0, 'captain', false],
     'a zero float is passed over' => [0.0, 'captain', false],
-    // Taken, an empty string is an unported custom condition (hidden), so unless must show
+    // Taken, an empty string is a custom condition not yet ported (hidden), so unless must show
     'an empty string is passed over' => ['', 'ensign', true],
     // Taken, an empty array has no conditions and passes, so unless must hide to tell
     'an empty array is taken, and passes' => [[], 'captain', true],
