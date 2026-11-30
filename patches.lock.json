@@ -1,5 +1,5 @@
 {
-    "_hash": "7588155b96feda1855c72fe33331d2ee97947af779ac9b8bef7dfe751e8e8c31",
+    "_hash": "f926b33d591eb607231d31050bc1dca87194b06550e6bfa36221ec92225ccf7a",
     "patches": {
         "orchestra/testbench-core": [
             {
@@ -108,7 +108,7 @@
                 "package": "pestphp/pest-plugin-mutate",
                 "description": "Propagate a mutation into isolated test processes and reject a test report that ran no tests, so an isolated run cannot score a mutant killed without running a test (temporary; see UAMS-Web/UAMSWP-Logo-List#82)",
                 "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-isolated-processes.patch",
-                "sha256": "8bc0b3925662aaa307fd857b987d43d2c99be9194db674f99d4a771fa1017360",
+                "sha256": "12c7b125e6631b3887696c1de09d6cae74b2ffb512fd961f2a5c13cd942aab60",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
