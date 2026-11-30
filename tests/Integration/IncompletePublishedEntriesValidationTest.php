@@ -352,6 +352,24 @@ it('leaves a Bard field with sets to the ordinary field path', function (): void
     expect(validationErrors($entry))->toBe([]);
 });
 
+// statamic/cms v6.43.0 (#15935) fixed `required` passing on an emptied Bard field, so the audit's
+// verdict on a required Bard field follows that rule.
+it('reports a required Bard field that is emptied and accepts one that holds text', function (): void {
+    validationCollection(VALIDATION_COLLECTION, [
+        'body' => ['type' => 'bard', 'validate' => ['required']],
+    ]);
+
+    $emptied = validationEntry(VALIDATION_COLLECTION, 'emptied', ['title' => 'Emptied', 'body' => [
+        ['type' => 'paragraph'],
+    ]]);
+    $filled = validationEntry(VALIDATION_COLLECTION, 'filled', ['title' => 'Filled', 'body' => [
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Lead.']]],
+    ]]);
+
+    expect(array_keys(validationErrors($emptied)))->toBe(['body'])
+        ->and(validationErrors($filled))->toBe([]);
+});
+
 it('points the shared collection blueprint at the entry being validated', function (): void {
     validationCollection(VALIDATION_COLLECTION, ['intro' => ['type' => 'text']]);
     $first = validationEntry(VALIDATION_COLLECTION, 'first', ['title' => 'First']);
