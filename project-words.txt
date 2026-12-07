@@ -18,7 +18,12 @@
 ampcode
 cntrl
 cweagans
+esac
 frontmatter
+gsub
+inrun
+inscore
+intests
 Larastan
 laravel
 Livewire
@@ -26,7 +31,9 @@ multisite
 notequals
 Packagist
 paratest
+PATHEXT
 PCOV
+perfile
 pestphp
 phpcs
 phpstan
