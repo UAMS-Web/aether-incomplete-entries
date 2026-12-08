@@ -1,4 +1,4 @@
-Written against v0.2.4.
+Written against v0.2.5.
 
 ```bash
 php artisan cp:scan-incomplete-published-entries

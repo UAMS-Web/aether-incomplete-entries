@@ -1,4 +1,4 @@
-Written against v0.2.4.
+Written against v0.2.5.
 
 The dashboard widget `incomplete_published_entries` lists the published entries that failed validation in the last scan. It never scans inside a request: it reads the result that [the scan command](Scan-command.md) stored.
 
