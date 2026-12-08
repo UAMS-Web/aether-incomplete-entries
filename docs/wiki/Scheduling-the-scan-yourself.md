@@ -1,4 +1,4 @@
-Written against v0.2.4.
+Written against v0.2.5.
 
 The add-on schedules the scan hourly, in the background and without overlapping itself. A site that wants a different time, or that schedules everything itself, turns that off and schedules the command.
 

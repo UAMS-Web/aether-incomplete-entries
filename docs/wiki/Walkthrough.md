@@ -1,4 +1,4 @@
-Written against v0.2.4.
+Written against v0.2.5.
 
 By the end of this page the dashboard will show a table of the published entries that fail their blueprints, each linked to its edit form.
 

@@ -1,4 +1,4 @@
-Written against v0.2.4.
+Written against v0.2.5.
 
 A scan checks every published entry in every collection by default. Two widget options narrow it: `collections` and `limit`.
 

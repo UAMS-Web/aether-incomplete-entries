@@ -1,4 +1,4 @@
-Written against v0.2.4.
+Written against v0.2.5.
 
 `UAMSWeb\Aether\IncompleteEntries\Services\EntryValidation\EntryValidator` is the service behind the audit. It validates one entry against its blueprint the way the Control Panel does on save, and it imports nothing from the host application. The widget and the scan command both call it, and site code can too.
 

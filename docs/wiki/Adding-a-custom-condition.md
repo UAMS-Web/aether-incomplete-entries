@@ -1,4 +1,4 @@
-Written against v0.2.4.
+Written against v0.2.5.
 
 A blueprint field with a `custom hasVideo` style display condition is shown or hidden by a JavaScript function the site registers in the Control Panel. The audit needs the same answer in PHP. Without it, the audit logs a warning and treats the field as hidden, so the field is never checked.
 
