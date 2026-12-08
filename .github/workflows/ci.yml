@@ -178,6 +178,21 @@ jobs:
             exit 1
           fi
 
+  mutate-ignore-breadth:
+    name: Mutation annotation breadth
+    runs-on: ubuntu-latest
+    # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
+    if: vars.RUN_REMOTE_CI != 'false'
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          php-version: '8.4'
+      # Measures what each `@pest-mutate-ignore` annotation removes with the installed plugin, so it
+      # needs the Composer install; findings that predate it are in tests/mutate-ignore-breadth.baseline.json.
+      - run: composer test:mutate-ignore-breadth
+
   parallel-safe:
     name: Parallel-safe tests (no shared state)
     runs-on: ubuntu-latest
@@ -252,7 +267,7 @@ jobs:
   # skips this job with the rest; without it `always()` would run it and fail on skipped needs.
   ci:
     name: CI
-    needs: [checks, decision-log, scripts, spell, built-assets, parallel-safe, compatibility-lowest, compatibility-php85]
+    needs: [checks, decision-log, scripts, spell, built-assets, mutate-ignore-breadth, parallel-safe, compatibility-lowest, compatibility-php85]
     if: always() && vars.RUN_REMOTE_CI != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 5

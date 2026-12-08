@@ -581,9 +581,11 @@ class EntryValidator
         // ---
 
         // Check if the right-hand side is a bare "null", "true" or "false" literal
-        // Strict and loose comparison of two non-numeric strings agree, so the flag changes no result
-        // @pest-mutate-ignore: TrueToFalse
-        if (\in_array($rhs, ['null', 'true', 'false'], true)) {
+        if (
+            // Strict and loose comparison of two non-numeric strings agree, so the flag changes no result
+            // @pest-mutate-ignore: TrueToFalse
+            \in_array($rhs, ['null', 'true', 'false'], true)
+        ) {
             // Compare the way the editor's loose `==` does (#508)
             return $this->passesLiteralComparison($lhs, $rhs, equal: true);
         }
@@ -617,9 +619,11 @@ class EntryValidator
             }
 
             // Check if the target is a "null", "true" or "false" literal
-            // Strict and loose comparison of two non-numeric strings agree, so the flag changes no result
-            // @pest-mutate-ignore: TrueToFalse
-            if (\in_array($target, ['null', 'true', 'false'], true)) {
+            if (
+                // Strict and loose comparison of two non-numeric strings agree, so the flag changes no result
+                // @pest-mutate-ignore: TrueToFalse
+                \in_array($target, ['null', 'true', 'false'], true)
+            ) {
                 // Compare the way the editor's loose `==` does (#508)
                 return $this->passesLiteralComparison($lhs, $target, equal: true);
             }

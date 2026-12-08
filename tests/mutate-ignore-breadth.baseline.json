@@ -1,0 +1,32 @@
+{
+  "findings": [
+    {
+      "path": "src/ServiceProvider.php",
+      "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+      "finding": "removes MORE than one mutant of a named mutator",
+      "detail": "RemoveArrayItem=2",
+      "reason": "RemoveArrayItem mutates the array node, so a marker above one item removes no mutant (measured) and the marker cannot be narrowed below the whole initializer. Each item is a mutant of the same kind: a property or constant initializer has no executed line in coverage, so Pest reports every item untested and no test can kill one. ServiceProviderTest asserts the listener `$listen` registers."
+    },
+    {
+      "path": "src/ServiceProvider.php",
+      "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+      "finding": "removes MORE than one mutant of a named mutator",
+      "detail": "RemoveArrayItem=4",
+      "reason": "RemoveArrayItem mutates the array node, so a marker above one item removes no mutant (measured) and the marker cannot be narrowed below the whole initializer. Each item is a mutant of the same kind: a property or constant initializer has no executed line in coverage, so Pest reports every item untested and no test can kill one. ViteBuildTest asserts the inputs and public directory `$vite` declares."
+    },
+    {
+      "path": "src/Services/EntryValidation/CustomConditionEvaluator.php",
+      "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+      "finding": "removes MORE than one mutant of a named mutator",
+      "detail": "RemoveArrayItem=7",
+      "reason": "RemoveArrayItem mutates the array node, so a marker above one item removes no mutant (measured) and the marker cannot be narrowed below the whole initializer. Each item is a mutant of the same kind: a property or constant initializer has no executed line in coverage, so Pest reports every item untested and no test can kill one. A test asserts `SUPPORTED` exactly."
+    },
+    {
+      "path": "src/Services/EntryValidation/EntryValidator.php",
+      "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+      "finding": "removes MORE than one mutant of a named mutator",
+      "detail": "RemoveArrayItem=8",
+      "reason": "RemoveArrayItem mutates the array node, so a marker above one item removes no mutant (measured) and the marker cannot be narrowed below the whole initializer. Each item is a mutant of the same kind: a property or constant initializer has no executed line in coverage, so Pest reports every item untested and no test can kill one. ConditionKeyOrderTest asserts `EDITOR_CONDITION_KEYS` in order."
+    }
+  ]
+}
