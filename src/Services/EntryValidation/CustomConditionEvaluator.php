@@ -324,9 +324,8 @@ class CustomConditionEvaluator
             \is_int($raw), \is_float($raw) => (float) $raw,
             // JavaScript's Number() reads a blank string as zero
             \is_string($raw) && trim($raw) === '' => 0.0,
-            // PHP's numeric strings already allow surrounding whitespace, so unwrapping either trim changes no result
-            // @pest-mutate-ignore: UnwrapTrim
-            \is_string($raw) && is_numeric(trim($raw)) => (float) trim($raw),
+            // PHP's numeric strings allow the surrounding whitespace Number() skips, and, like Number(), refuse a NUL byte that trim() would strip
+            \is_string($raw) && is_numeric($raw) => (float) $raw,
             default => NAN,
         };
     }
