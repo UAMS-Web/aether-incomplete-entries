@@ -1,5 +1,3 @@
-Written against v0.2.5.
-
 Where the add-on is developed and how to report a problem.
 
 - [Report a problem](https://github.com/UAMS-Web/aether-incomplete-entries/issues)

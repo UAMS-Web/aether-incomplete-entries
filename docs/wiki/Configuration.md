@@ -1,5 +1,3 @@
-Written against v0.2.5.
-
 The add-on's config file is `config/aether-incomplete-entries.php`. It works without publishing; publish it to change a value:
 
 ```bash

@@ -1,5 +1,3 @@
-Written against v0.2.5.
-
 Aether Incomplete Entries is a Statamic add-on that checks every published entry against its blueprint and lists the ones that fail, so editors can find and complete them. The list appears as a Control Panel dashboard widget, and a scheduled command keeps it current.
 
 This wiki holds the documentation: a walkthrough, task guides, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-incomplete-entries#readme) keeps an overview, the requirements and installation.

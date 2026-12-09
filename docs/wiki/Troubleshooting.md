@@ -1,5 +1,3 @@
-Written against v0.2.5.
-
 One entry per symptom, as you meet it: the message or behavior, its cause, and the fix.
 
 - [The widget says the audit has not completed yet](#the-widget-says-the-audit-has-not-completed-yet)
