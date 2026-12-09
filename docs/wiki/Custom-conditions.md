@@ -1,5 +1,3 @@
-Written against v0.2.5.
-
 A blueprint field can carry a display condition of the form `custom <name>:<params>`. The Control Panel decides whether to show the field by calling a JavaScript function registered under that name. The audit has to reach the same answer on the server, so that a field an editor never sees is not reported as missing. It does this with PHP ports of those functions.
 
 ## How a condition is resolved
