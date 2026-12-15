@@ -72,7 +72,7 @@ jobs:
   checks:
     # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.29.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.30.0
     with:
       linux-only: true
       # Pest also runs on Windows: tests/TestCase.php guards two failures that only parallel workers
