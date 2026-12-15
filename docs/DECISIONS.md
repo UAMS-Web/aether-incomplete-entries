@@ -10,7 +10,7 @@ See the [`design-decision-forks`](../.claude/rules/design-decision-forks.md) rul
 
 ## How to add an entry
 
-Oldest first, one entry per closed decision, so **a new entry is appended to the end of the file**. Keep it terse; the issue carries the depth. Each entry is preceded by exactly one blank line, which `scripts/check-decision-log-order.mjs` enforces along with the date order. The file is marked `merge=union` in `.gitattributes`, so two branches that each append an entry merge without a conflict.
+Oldest first, one entry per closed decision, so **a new entry is appended to the end of the file**. Keep it terse; the issue carries the depth. Each entry is preceded by exactly one blank line, which `.claude/skills/decision-log/scripts/check-decision-log-order.mjs` enforces along with the date order. The file is marked `merge=union` in `.gitattributes`, so two branches that each append an entry merge without a conflict.
 
 ```markdown
 ## YYYY-MM-DD: <short decision title> (<#issue or area>)
@@ -55,3 +55,23 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Waiting for UAMS legal before declaring a license: the package is already listed and tagged, and a listed package with no license grants consumers no rights to use it.
 
 **Companion.** UAMS-Web/aether-incomplete-entries#51, `UAMS-Web/uams-statamic#261`.
+
+## 2026-12-14: The `statamic/cms` floor is `^6.43.2` (UAMS-Web/aether-incomplete-entries#160)
+
+**Decision.** `composer.json` requires `statamic/cms` `^6.43.2`. The project owner decided this for every repository of the organization.
+
+**Why.** `uams-web/patches-statamic-cms` pins an exact 6.43 release and the version in use is 6.43 or later. Only the `Compatibility (lowest statamic/cms)` job installed the older releases the constraint allowed.
+
+**Rejected.** Keeping `^6.35`: it keeps supporting, and testing, releases older than the ones the organization runs.
+
+**Companion.** UAMS-Web/aether-incomplete-entries#160.
+
+## 2026-12-14: Pest also runs on Windows (UAMS-Web/aether-incomplete-entries#164)
+
+**Decision.** The chain's `pest` job runs on `windows-latest` as well as `ubuntu-latest` (`windows-jobs: pest`). No job runs on macOS, and every other job stays on Linux.
+
+**Why.** `tests/TestCase.php` guards two failures of parallel Pest workers that happen only on Windows (the license-check cache lock and the add-on manifest), and Ubuntu cannot reproduce either.
+
+**Rejected.** Linux only, which leaves both guards untested where they matter. Windows and macOS legs: no failure that only macOS shows is on record.
+
+**Companion.** UAMS-Web/aether-incomplete-entries#164.
