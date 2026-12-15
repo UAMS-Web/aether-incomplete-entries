@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Composer\InstalledVersions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Validator;
@@ -354,13 +353,8 @@ it('leaves a Bard field with sets to the ordinary field path', function (): void
 });
 
 // statamic/cms v6.43.0 (#15935) fixed `required` passing on an emptied Bard field, so the audit's
-// verdict on a required Bard field follows that rule. The declared floor (^6.35) predates the
-// fix, where an emptied field passes, so the assertion runs only on a release that carries it.
+// verdict on a required Bard field follows that rule.
 it('reports a required Bard field that is emptied and accepts one that holds text', function (): void {
-    if (version_compare((string) InstalledVersions::getVersion('statamic/cms'), '6.43.0.0', '<')) {
-        $this->markTestSkipped('statamic/cms before v6.43.0 passes `required` on an emptied Bard field.');
-    }
-
     validationCollection(VALIDATION_COLLECTION, [
         'body' => ['type' => 'bard', 'validate' => ['required']],
     ]);

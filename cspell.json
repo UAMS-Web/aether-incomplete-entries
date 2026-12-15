@@ -14,25 +14,19 @@
         }
     ],
     "dictionaries": ["project-words"],
-    // Each entry admits words for the files named and nowhere else. The guard scripts under scripts/ are
-    // copies of the uams-statamic originals (their headers cite the tickets) whose comments and function names
-    // use PHP token names and coinages; the tests use fixture handles and variable names; the issue templates use
-    // the writing-issues skill's own word for the opening paragraph.
+    // Each entry admits words for the files named and nowhere else. The scripts under scripts/ use
+    // PHP token names and coinages in their comments and function names; the tests use fixture handles and
+    // variable names; the issue templates use the writing-issues skill's own word for the opening paragraph.
     "overrides": [
         {
             "filename": ["scripts/**"],
             "words": [
                 "ENCAPSED",
                 "fatals",
-                "heredocs",
-                "mitydigital",
                 "narrowings",
-                "nparatest",
                 "NULLSAFE",
                 "reroots",
-                "sitemapamic",
                 "ungated",
-                "unparseable",
                 "VARARG"
             ]
         },

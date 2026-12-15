@@ -10,7 +10,8 @@ name: CI
 # - The pinned reference: `uses:` names a tag, never a branch, so a change to the shared chain
 #   reaches this repository only when the tag here moves. Dependabot does not move it.
 # - Inputs: `linux-only: true` keeps every job on `ubuntu-latest`, as this workflow ran before the
-#   call. `mutate-paths` is the path the mutation job selects changed PHP files from, and
+#   call, except `pest`, which `windows-jobs` also runs on `windows-latest`; no job runs on macOS
+#   (see docs/DECISIONS.md). `mutate-paths` is the path the mutation job selects changed PHP files from, and
 #   `share-floor-seconds` is the summed class time below which the Pest job skips its slowest-class
 #   share check.
 # - What the mutation job mutates depends on the event. A pull request and a push to `main` mutate only
@@ -74,6 +75,10 @@ jobs:
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.29.1
     with:
       linux-only: true
+      # Pest also runs on Windows: tests/TestCase.php guards two failures that only parallel workers
+      # on Windows show (the license-check cache lock and the add-on manifest), and Ubuntu cannot
+      # reproduce either (#164). No job runs on macOS.
+      windows-jobs: pest
       mutate-paths: src
       # The whole suite sums to about 16 seconds on a runner, so one class holding a third of it
       # says little about the band; the share check starts at 30 seconds, the 900-second backstop
@@ -95,7 +100,28 @@ jobs:
           node-version: '22'
 
       # Fails, naming the two entries, when docs/DECISIONS.md is out of order.
-      - run: node scripts/check-decision-log-order.mjs
+      - run: node .claude/skills/decision-log/scripts/check-decision-log-order.mjs
+
+  audit:
+    name: Composer audit (locked packages)
+    runs-on: ubuntu-latest
+    # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
+    if: vars.RUN_REMOTE_CI != 'false'
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      # Reads `composer.lock`, so it needs no install. It fails on any advisory in a locked package
+      # that `config.audit.ignore` in composer.json does not list. `--abandoned=ignore` leaves
+      # abandoned-package reports out: the command's default fails on them, and they are not a
+      # security advisory.
+      - run: composer audit --locked --abandoned=ignore
 
   scripts:
     name: Guard-script tests (vitest)
@@ -234,8 +260,10 @@ jobs:
         with:
           php-version: '8.4'
 
+      # Test-only resolve of the oldest allowed versions, which advisories would otherwise rule
+      # out. Nothing installed here ships; every other install still blocks them.
       - name: Lower statamic/cms and its dependencies to their lowest allowed versions
-        run: composer update statamic/cms --prefer-lowest --with-all-dependencies --no-interaction --no-progress
+        run: composer update statamic/cms --prefer-lowest --with-all-dependencies --no-security-blocking --no-interaction --no-progress
 
       - name: Show the resolved statamic/cms
         run: composer show statamic/cms | grep -E '^(name|versions)'
@@ -267,7 +295,7 @@ jobs:
   # skips this job with the rest; without it `always()` would run it and fail on skipped needs.
   ci:
     name: CI
-    needs: [checks, decision-log, scripts, spell, built-assets, mutate-ignore-breadth, parallel-safe, compatibility-lowest, compatibility-php85]
+    needs: [checks, decision-log, audit, scripts, spell, built-assets, mutate-ignore-breadth, parallel-safe, compatibility-lowest, compatibility-php85]
     if: always() && vars.RUN_REMOTE_CI != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 5

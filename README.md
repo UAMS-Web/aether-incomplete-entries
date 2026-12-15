@@ -45,7 +45,7 @@ The validation service behind the audit, `UAMSWeb\Aether\IncompleteEntries\Servi
 
 ## Requirements
 
-PHP 8.4 or later and Statamic 6.35 or later.
+PHP 8.4 or later and Statamic 6.43.2 or later.
 
 ## Installation
 
