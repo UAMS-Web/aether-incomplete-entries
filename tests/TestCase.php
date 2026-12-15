@@ -58,6 +58,47 @@ abstract class TestCase extends AddonTestCase
     }
 
     /**
+     * Give each parallel worker its own add-on manifest before Statamic's
+     * provider registers.
+     *
+     * Testbench's workers share one application skeleton, and Testbench gives each
+     * its own `services.php` and `packages.php` but not Statamic's `addons.php`.
+     * On Windows two workers rewriting that file at once can fail with "Access is
+     * denied" (#159). Statamic reads `STATAMIC_ADDONS_CACHE` when its provider
+     * registers, so it must be set ahead of that on every boot. Testbench calls
+     * this method before registering providers, while `getEnvironmentSetUp()`
+     * runs after they have registered.
+     *
+     * @param  Application  $app  The application being configured.
+     * @return array<int, class-string> The providers to register, in boot order.
+     */
+    #[\Override]
+    protected function getPackageProviders($app)
+    {
+        // Point Statamic's add-on manifest at this worker's file, if any
+        $manifest = self::addonsCachePath($_SERVER['TEST_TOKEN'] ?? null);
+        if ($manifest !== null) {
+            $_SERVER['STATAMIC_ADDONS_CACHE'] = $manifest;
+        }
+
+        // Register the providers Statamic's test case lists
+        return parent::getPackageProviders($app);
+    }
+
+    /**
+     * The add-on manifest path for a parallel worker token, or null outside a
+     * parallel run. It is relative to the application's base path, because
+     * Statamic treats a Windows drive path as relative.
+     *
+     * @param  mixed  $token  The parallel worker token, or null outside a parallel run.
+     * @return ?string The worker's manifest path, or null without a usable token.
+     */
+    public static function addonsCachePath(mixed $token): ?string
+    {
+        return is_string($token) || is_int($token) ? "bootstrap/cache/test_{$token}_addons.php" : null;
+    }
+
+    /**
      * The license-check cache directory for a parallel worker token, or null
      * outside a parallel run.
      *

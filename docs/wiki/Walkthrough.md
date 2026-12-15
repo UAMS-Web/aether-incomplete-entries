@@ -1,6 +1,6 @@
 By the end of this page the dashboard will show a table of the published entries that fail their blueprints, each linked to its edit form.
 
-It assumes the add-on is installed (see [Installation (README)](https://github.com/UAMS-Web/aether-incomplete-entries#installation)) in a Statamic 6.35 or later site whose scheduler runs (a cron entry that calls `php artisan schedule:run` every minute).
+It assumes the add-on is installed (see [Installation (README)](https://github.com/UAMS-Web/aether-incomplete-entries#installation)) in a Statamic 6.43.2 or later site whose scheduler runs (a cron entry that calls `php artisan schedule:run` every minute).
 
 ## 1. Add the widget to the dashboard
 
