@@ -58,11 +58,11 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 ## 2026-12-14: The `statamic/cms` floor is `^6.43.2` (UAMS-Web/aether-incomplete-entries#160)
 
-**Decision.** `composer.json` requires `statamic/cms` `^6.43.2`, as every repository of the organization does.
+**Decision.** `composer.json` requires `statamic/cms` `^6.43.2`. The project owner decided this for every repository of the organization.
 
-**Why.** `uams-web/patches-statamic-cms` pins an exact 6.43 release and the version in use is 6.43 or later, so nothing tested the older releases the constraint allowed.
+**Why.** `uams-web/patches-statamic-cms` pins an exact 6.43 release and the version in use is 6.43 or later. Only the `Compatibility (lowest statamic/cms)` job installed the older releases the constraint allowed.
 
-**Rejected.** Keeping `^6.35`: a floor no run installs is a promise nothing checks.
+**Rejected.** Keeping `^6.35`: it keeps supporting, and testing, releases older than the ones the organization runs.
 
 **Companion.** UAMS-Web/aether-incomplete-entries#160.
 

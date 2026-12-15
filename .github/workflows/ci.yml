@@ -80,10 +80,10 @@ jobs:
       # reproduce either (#164). No job runs on macOS.
       windows-jobs: pest
       mutate-paths: src
-      # The whole suite sums to about 16 seconds on a runner, so one class holding a third of it
-      # says little about the band; the share check starts at 30 seconds, the 900-second backstop
-      # applies at any size.
-      share-floor-seconds: 30
+      # The suite's class times sum to about 20 seconds on the Linux runner and 30 on the Windows
+      # one, and one class holds about a third of that, which says little about a band this short.
+      # The share check starts at 60 seconds; the 900-second backstop applies at any size.
+      share-floor-seconds: 60
 
   # The chain checks the emoji sweep; it does not check the decision log.
   decision-log:
