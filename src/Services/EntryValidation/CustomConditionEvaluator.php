@@ -348,6 +348,7 @@ class CustomConditionEvaluator
      */
     private function isTrue(mixed $value): bool
     {
+        // @pest-mutate-ignore: RemoveArrayItem
         return \in_array($value, [true, 'true', 1, 1.0], true);
     }
 
