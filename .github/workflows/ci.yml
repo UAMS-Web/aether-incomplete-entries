@@ -84,6 +84,9 @@ jobs:
       # one, and one class holds about a third of that, which says little about a band this short.
       # The share check starts at 60 seconds; the 900-second backstop applies at any size.
       share-floor-seconds: 60
+      # Raises `statamic/cms` and its dependencies to the newest versions `composer.json` allows, then runs
+      # `composer stan` and `composer test`, so a release that breaks the add-on on a fresh host fails here.
+      compatibility-highest: true
 
   # The chain checks the emoji sweep; it does not check the decision log.
   decision-log:
