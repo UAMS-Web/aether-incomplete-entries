@@ -298,6 +298,64 @@ it('leaves the other text and set nodes of a Bard value as they are while filter
     expect(array_keys(validationErrors($entry)))->toBe(['nest.2.attrs.values.phone']);
 });
 
+/**
+ * The filtered value the service builds for a nesting field.
+ *
+ * @param  array<array-key, mixed>  $value
+ * @return array<array-key, mixed>
+ */
+function filteredNestingValue(string $kind, array $value): array
+{
+    $field = Blueprint::makeFromFields(['nest' => nestingField($kind)])->field('nest');
+    Assert::assertInstanceOf(Field::class, $field);
+
+    return (new IncompletePublishedEntriesWidgetTestDouble)->exposeFilterNestedFieldValue($field, $value);
+}
+
+it('keeps the row bookkeeping keys and drops only the hidden values of each nested kind', function (): void {
+    expect(filteredNestingValue('grid', [['_id' => 'r1', 'style' => 'plain', 'phone' => 'x']]))
+        ->toBe([['_id' => 'r1', 'style' => 'plain']])
+        ->and(filteredNestingValue('group', ['style' => 'plain', 'phone' => 'x']))
+        ->toBe(['style' => 'plain'])
+        ->and(filteredNestingValue('group', ['style' => 'phone', 'phone' => 'x']))
+        ->toBe(['style' => 'phone', 'phone' => 'x'])
+        ->and(filteredNestingValue('replicator', [['id' => 'a', 'type' => 'callout', '_id' => 'r1', 'enabled' => false, 'style' => 'plain', 'phone' => 'x']]))
+        ->toBe([['type' => 'callout', '_id' => 'r1', 'enabled' => false, 'style' => 'plain']]);
+});
+
+it('filters the sets of a Bard value and passes every other node through untouched', function (): void {
+    $paragraph = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Intro']]];
+    // Carries a values array that looks like a set's, yet is not a set node
+    $image = ['type' => 'image', 'attrs' => ['values' => ['type' => 'callout', 'style' => 'plain', 'phone' => 'x']]];
+    $untyped = ['type' => 'set', 'attrs' => ['values' => ['style' => 'plain', 'phone' => 'x']]];
+    $noAttrs = ['type' => 'set'];
+    $set = ['type' => 'set', 'attrs' => ['id' => 's1', 'enabled' => true, 'values' => ['type' => 'callout', '_id' => 'v1', 'enabled' => true, 'style' => 'plain', 'phone' => 'x']]];
+
+    $filtered = filteredNestingValue('bard', [$paragraph, $image, $untyped, $noAttrs, 'stray', $set]);
+
+    expect($filtered)->toBe([
+        $paragraph,
+        $image,
+        $untyped,
+        $noAttrs,
+        'stray',
+        ['type' => 'set', 'attrs' => ['id' => 's1', 'enabled' => true, 'values' => ['type' => 'callout', '_id' => 'v1', 'enabled' => true, 'style' => 'plain']]],
+    ]);
+});
+
+it('filters the grid rows that follow a row that is not a list of values', function (): void {
+    expect(filteredNestingValue('grid', ['stray', ['style' => 'plain', 'phone' => 'x']]))
+        ->toBe(['stray', ['style' => 'plain']]);
+});
+
+it('validates an empty nesting field without filtering anything', function (): void {
+    validationCollection(VALIDATION_COLLECTION, ['nest' => nestingField('grid')]);
+
+    $entry = validationEntry(VALIDATION_COLLECTION, 'empty', ['title' => 'Empty', 'nest' => null]);
+
+    expect(validationErrors($entry))->toBe([]);
+});
+
 it('reports an entry whose blueprint uses an unregistered field type as unreadable instead of failing', function (): void {
     validationCollection(VALIDATION_COLLECTION, ['mystery' => ['type' => 'not_a_registered_type']]);
 

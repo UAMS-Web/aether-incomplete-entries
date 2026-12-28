@@ -425,13 +425,19 @@ class EntryValidator
         }
 
         // Bard extends the replicator but holds a ProseMirror document, so it is asked first
-        return match (true) {
-            $fieldtype instanceof Bard => 'bard',
-            $fieldtype instanceof Replicator => 'replicator',
-            $fieldtype instanceof Grid => 'grid',
-            $fieldtype instanceof Group => 'group',
-            default => null,
-        };
+        if ($fieldtype instanceof Bard) {
+            return 'bard';
+        }
+
+        if ($fieldtype instanceof Replicator) {
+            return 'replicator';
+        }
+
+        if ($fieldtype instanceof Grid) {
+            return 'grid';
+        }
+
+        return $fieldtype instanceof Group ? 'group' : null;
     }
 
     /**
@@ -441,7 +447,7 @@ class EntryValidator
      * @param  array<array-key, mixed>  $value  Its value
      * @return array<array-key, mixed> The value, unchanged when the field nests no other fields
      */
-    private function filterNestedFieldValue(Field $field, array $value): array
+    public function filterNestedFieldValue(Field $field, array $value): array
     {
         /** @var array<int, array<string, mixed>> $value */
         return match ($this->nestedKind($field)) {
@@ -467,24 +473,20 @@ class EntryValidator
         $fieldtype = $field->fieldtype();
 
         foreach ($nodes as $index => $node) {
-            // Only a set node carries field values
-            if (! \is_array($node) || ($node['type'] ?? null) !== 'set' || ! \is_array($node['attrs'] ?? null)) {
+            // Only a set node holding a typed set of values carries fields; anything else is left as it is
+            $setType = data_get($node, 'type') === 'set' ? data_get($node, 'attrs.values.type') : null;
+            if (! \is_string($setType)) {
                 continue;
             }
 
-            $values = $node['attrs']['values'] ?? null;
-
-            // Anything that is not a set holding a typed set of values is left as it is
-            if (! \is_array($values) || ! \is_string($values['type'] ?? null)) {
-                continue;
-            }
+            /** @var array<string, mixed> $values */
+            $values = data_get($node, 'attrs.values');
 
             // The node's position in the document is the row index Statamic builds the set's fields with
             /** @var Fields $setFields */
-            $setFields = $fieldtype->fields($values['type'], $index);
+            $setFields = $fieldtype->fields($setType, $index);
 
-            $node['attrs']['values'] = $this->filterRowToVisibleFields($setFields, $values, ['type', '_id', 'enabled']);
-            $nodes[$index] = $node;
+            data_set($nodes[$index], 'attrs.values', $this->filterRowToVisibleFields($setFields, $values, ['type', '_id', 'enabled']));
         }
 
         return $nodes;
