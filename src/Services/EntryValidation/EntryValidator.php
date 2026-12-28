@@ -282,6 +282,9 @@ class EntryValidator
 
             // Check if the field nests other fields and has an array value
             if (
+                // Statamic's preProcess turns an empty nesting value into a list, and a field that nests nothing
+                // gets the same visibility check on the other path, so `||` changes no result
+                // @pest-mutate-ignore: BooleanAndToBooleanOr
                 $this->nestedKind($field) !== null
                 && \is_array($value)
             ) {
