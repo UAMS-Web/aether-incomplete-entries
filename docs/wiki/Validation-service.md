@@ -14,7 +14,7 @@ if (! $result->passes()) {
 }
 ```
 
-Only fields that are visible under the blueprint's display conditions are validated, so a field an `if` or `unless` condition hides is never reported as missing. Custom conditions are evaluated as described in [Custom conditions](Custom-conditions.md).
+Only fields that are visible under the blueprint's display conditions are validated, so a field an `if` or `unless` condition hides is never reported as missing. That holds inside fields that hold other fields too: the sets of a replicator or of a field type built on it, the rows of a grid, a group, and the sets of a Bard field. Custom conditions are evaluated as described in [Custom conditions](Custom-conditions.md).
 
 ## The result
 
