@@ -35,4 +35,3 @@ jobs:
       mutate-paths: src
       mutate-changed-coverage-command: vendor/bin/pest tests/Unit/Trial262Test.php --coverage-php="$MUTATE_COVERAGE_OUT"
       mutate-changed-report-uncovered: true
-      mutate-timeout-multiplier: '101'
