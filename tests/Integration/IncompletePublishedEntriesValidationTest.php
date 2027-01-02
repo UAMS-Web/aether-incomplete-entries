@@ -19,7 +19,9 @@ use Statamic\Fields\Fields;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\CollectionTree;
 use Statamic\Structures\Page;
+use UAMSWeb\Aether\IncompleteEntries\Services\EntryValidation\EntryValidator;
 use UAMSWeb\Aether\IncompleteEntries\Tests\Support\Doubles\IncompletePublishedEntriesWidgetTestDouble;
+use UAMSWeb\Aether\IncompleteEntries\Tests\Support\Doubles\TestBuilderFieldtype;
 use UAMSWeb\Aether\IncompleteEntries\Widgets\IncompletePublishedEntries;
 
 // Isolated Stache (UAMS-Web/uams-statamic-archive#1678): every test persists collections, blueprints, and entries.
@@ -190,6 +192,178 @@ it('skips a replicator set field hidden within its row', function (): void {
 
     expect(validationErrors($hidden))->toBe([])
         ->and(array_keys(validationErrors($shown)))->toBe(['blocks.0.phone']);
+});
+
+/**
+ * The fields a nesting field holds in these tests: a `style` that decides whether a required `phone` shows.
+ *
+ * @return list<array{handle: string, field: array<string, mixed>}>
+ */
+function nestedPhoneFields(): array
+{
+    return [
+        ['handle' => 'style', 'field' => ['type' => 'text']],
+        ['handle' => 'phone', 'field' => ['type' => 'text', 'validate' => ['required', 'sometimes'], 'if' => ['style' => 'equals phone']]],
+    ];
+}
+
+/**
+ * A blueprint field of the given nesting kind that holds {@see nestedPhoneFields()}.
+ *
+ * @param  string  $kind  `bard`, `grid`, `group`, `replicator` or `test_builder`
+ * @return array<string, mixed>
+ */
+function nestingField(string $kind): array
+{
+    $sets = ['main' => ['sets' => ['callout' => ['fields' => nestedPhoneFields()]]]];
+
+    return match ($kind) {
+        'grid', 'group' => ['type' => $kind, 'fields' => nestedPhoneFields()],
+        'bard' => ['type' => 'bard', 'sets' => $sets],
+        default => ['type' => $kind, 'sets' => $sets],
+    };
+}
+
+/**
+ * The stored value of {@see nestingField()} holding one row whose `phone` is empty.
+ *
+ * @param  string  $kind  `bard`, `grid`, `group`, `replicator` or `test_builder`
+ * @return array<array-key, mixed>
+ */
+function nestingValue(string $kind, string $style): array
+{
+    $values = ['style' => $style, 'phone' => ''];
+    $set = ['id' => 'set-'.$style, 'type' => 'callout', 'enabled' => true] + $values;
+
+    return match ($kind) {
+        'grid' => [$values],
+        'group' => $values,
+        'bard' => [['type' => 'set', 'attrs' => ['id' => 'set-'.$style, 'enabled' => true, 'values' => ['type' => 'callout'] + $values]]],
+        default => [$set],
+    };
+}
+
+it('skips a required field hidden inside any field that nests other fields, and still validates it once shown', function (string $kind, string $rejected): void {
+    TestBuilderFieldtype::register();
+    validationCollection(VALIDATION_COLLECTION, ['nest' => nestingField($kind)]);
+
+    $hidden = validationEntry(VALIDATION_COLLECTION, 'hidden', ['title' => 'Hidden', 'nest' => nestingValue($kind, 'plain')]);
+    $shown = validationEntry(VALIDATION_COLLECTION, 'shown', ['title' => 'Shown', 'nest' => nestingValue($kind, 'phone')]);
+
+    expect(validationErrors($hidden))->toBe([])
+        ->and(array_keys(validationErrors($shown)))->toBe([$rejected]);
+})->with([
+    'replicator' => ['replicator', 'nest.0.phone'],
+    'field type built on the replicator' => ['test_builder', 'nest.0.phone'],
+    'grid' => ['grid', 'nest.0.phone'],
+    'group' => ['group', 'nest.phone'],
+    'bard set' => ['bard', 'nest.0.attrs.values.phone'],
+]);
+
+it('skips a required field hidden inside a nesting field that sits inside another one', function (): void {
+    validationCollection(VALIDATION_COLLECTION, [
+        'blocks' => [
+            'type' => 'replicator',
+            'sets' => ['main' => ['sets' => ['callout' => ['fields' => [
+                ['handle' => 'items', 'field' => ['type' => 'grid', 'fields' => [
+                    ['handle' => 'details', 'field' => ['type' => 'group', 'fields' => nestedPhoneFields()]],
+                ]]],
+            ]]]]],
+        ],
+    ]);
+
+    $row = static fn (string $style): array => [[
+        'id' => 'row-'.$style,
+        'type' => 'callout',
+        'enabled' => true,
+        'items' => [['details' => ['style' => $style, 'phone' => '']]],
+    ]];
+    $hidden = validationEntry(VALIDATION_COLLECTION, 'hidden', ['title' => 'Hidden', 'blocks' => $row('plain')]);
+    $shown = validationEntry(VALIDATION_COLLECTION, 'shown', ['title' => 'Shown', 'blocks' => $row('phone')]);
+
+    expect(validationErrors($hidden))->toBe([])
+        ->and(array_keys(validationErrors($shown)))->toBe(['blocks.0.items.0.details.phone']);
+});
+
+it('leaves the other text and set nodes of a Bard value as they are while filtering its sets', function (): void {
+    validationCollection(VALIDATION_COLLECTION, ['nest' => nestingField('bard')]);
+
+    $paragraph = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Intro']]];
+    $entry = validationEntry(VALIDATION_COLLECTION, 'mixed', ['title' => 'Mixed', 'nest' => [
+        $paragraph,
+        ...nestingValue('bard', 'plain'),
+        ...nestingValue('bard', 'phone'),
+    ]]);
+
+    expect(array_keys(validationErrors($entry)))->toBe(['nest.2.attrs.values.phone']);
+});
+
+/**
+ * The filtered value the service builds for a nesting field.
+ *
+ * @param  array<array-key, mixed>  $value
+ * @return array<array-key, mixed>
+ */
+function filteredNestingValue(string $kind, array $value): array
+{
+    $field = Blueprint::makeFromFields(['nest' => nestingField($kind)])->field('nest');
+    Assert::assertInstanceOf(Field::class, $field);
+
+    return (new IncompletePublishedEntriesWidgetTestDouble)->exposeFilterNestedFieldValue($field, $value);
+}
+
+it('keeps the row bookkeeping keys and drops only the hidden values of each nested kind', function (): void {
+    expect(filteredNestingValue('grid', [['_id' => 'r1', 'style' => 'plain', 'phone' => 'x']]))
+        ->toBe([['_id' => 'r1', 'style' => 'plain']])
+        ->and(filteredNestingValue('group', ['style' => 'plain', 'phone' => 'x']))
+        ->toBe(['style' => 'plain'])
+        ->and(filteredNestingValue('group', ['style' => 'phone', 'phone' => 'x']))
+        ->toBe(['style' => 'phone', 'phone' => 'x'])
+        ->and(filteredNestingValue('replicator', [['id' => 'a', 'type' => 'callout', '_id' => 'r1', 'enabled' => false, 'style' => 'plain', 'phone' => 'x']]))
+        ->toBe([['type' => 'callout', '_id' => 'r1', 'enabled' => false, 'style' => 'plain']]);
+});
+
+it('filters the sets of a Bard value and passes every other node through untouched', function (): void {
+    $paragraph = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Intro']]];
+    // Carries a values array that looks like a set's, yet is not a set node
+    $image = ['type' => 'image', 'attrs' => ['values' => ['type' => 'callout', 'style' => 'plain', 'phone' => 'x']]];
+    $untyped = ['type' => 'set', 'attrs' => ['values' => ['style' => 'plain', 'phone' => 'x']]];
+    $noAttrs = ['type' => 'set'];
+    $set = ['type' => 'set', 'attrs' => ['id' => 's1', 'enabled' => true, 'values' => ['type' => 'callout', '_id' => 'v1', 'enabled' => true, 'style' => 'plain', 'phone' => 'x']]];
+
+    $filtered = filteredNestingValue('bard', [$paragraph, $image, $untyped, $noAttrs, 'stray', $set]);
+
+    expect($filtered)->toBe([
+        $paragraph,
+        $image,
+        $untyped,
+        $noAttrs,
+        'stray',
+        ['type' => 'set', 'attrs' => ['id' => 's1', 'enabled' => true, 'values' => ['type' => 'callout', '_id' => 'v1', 'enabled' => true, 'style' => 'plain']]],
+    ]);
+});
+
+it('filters the grid rows that follow a row that is not a list of values', function (): void {
+    expect(filteredNestingValue('grid', ['stray', ['style' => 'plain', 'phone' => 'x']]))
+        ->toBe(['stray', ['style' => 'plain']]);
+});
+
+it('validates an empty nesting field without filtering anything', function (): void {
+    validationCollection(VALIDATION_COLLECTION, ['nest' => nestingField('grid')]);
+
+    $entry = validationEntry(VALIDATION_COLLECTION, 'empty', ['title' => 'Empty', 'nest' => null]);
+
+    expect(validationErrors($entry))->toBe([]);
+});
+
+it('reports an entry whose blueprint uses an unregistered field type as unreadable instead of failing', function (): void {
+    validationCollection(VALIDATION_COLLECTION, ['mystery' => ['type' => 'not_a_registered_type']]);
+
+    $entry = validationEntry(VALIDATION_COLLECTION, 'mystery', ['title' => 'Mystery', 'mystery' => 'value']);
+    $result = app(EntryValidator::class)->validate($entry, validationBlueprint($entry));
+
+    expect($result->errors->keys())->toBe(['__pre_process__'])
+        ->and($result->visibleFields)->toBe([]);
 });
 
 it('keeps title, slug, and published even when a condition hides their fields', function (): void {

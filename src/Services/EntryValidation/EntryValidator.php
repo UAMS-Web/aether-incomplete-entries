@@ -10,10 +10,15 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\MessageBag;
 use Statamic\Entries\Entry as StatamicEntry;
+use Statamic\Exceptions\FieldtypeNotFoundException;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
 use Statamic\Fields\Fields;
 use Statamic\Fields\Validator;
+use Statamic\Fieldtypes\Bard;
+use Statamic\Fieldtypes\Grid;
+use Statamic\Fieldtypes\Group;
+use Statamic\Fieldtypes\Replicator;
 use Throwable;
 
 /**
@@ -183,7 +188,8 @@ class EntryValidator
     }
 
     /**
-     * Normalize replicator field values that are not arrays of set rows (each row needs a string `type`).
+     * Normalize replicator field values (a replicator or a type built on it) that are not arrays of set rows
+     * (each row needs a string `type`).
      * Legacy or imported content sometimes stores plain strings or lists of strings, which would make
      * Statamic's Replicator fieldtype throw during preProcess.
      *
@@ -196,7 +202,7 @@ class EntryValidator
     ): array {
         foreach ($blueprint->fields()->all() as $field) {
             /** @var Field $field */
-            if ($field->type() !== 'replicator') {
+            if ($this->nestedKind($field) !== 'replicator') {
                 continue;
             }
 
@@ -237,8 +243,9 @@ class EntryValidator
      * @param  array<string, mixed>  $mergedValues  Preprocessed values merged with title, slug, and published
      * @param  Blueprint  $blueprint  Blueprint whose fields drive condition evaluation
      * @return array{values: array<string, mixed>, visible: list<string>} Values limited to visible field keys
-     *                                                                    (and replicator rows filtered per set
-     *                                                                    conditions), plus the visible field handles
+     *                                                                    (and the rows, sets and groups they nest filtered
+     *                                                                    by the fields' own conditions), plus the visible
+     *                                                                    field handles
      */
     private function filterToVisibleFields(
         array $mergedValues,
@@ -256,8 +263,8 @@ class EntryValidator
         // Initialize array to store handles of fields that pass their display conditions
         $visibleHandles = [];
 
-        // Hold filtered replicator rows (visible fields only per row)
-        $filteredReplicatorValues = [];
+        // Hold the filtered values of fields that nest other fields (visible fields only per row)
+        $filteredNestedValues = [];
 
         // Loop through each blueprint field and determine visibility
         foreach ($fields as $field) {
@@ -267,37 +274,16 @@ class EntryValidator
             // Get this field's value from merged entry data
             $value = Arr::get($mergedValues, $handle);
 
-            // ---
-            // Replicator: only include when the field's own conditions pass (e.g. title_options equals hero);
-            // then filter each row by that set's field conditions.
-            // ---
-
-            // Check if the field is a replicator and has an array value
-            if (
-                $field->type() === 'replicator'
-                && \is_array($value)
-            ) {
-                // Check if the replicator field's own conditions pass (e.g. title_options equals hero)
-                if ($this->fieldPassesConditions($field, $mergedValues)) {
-                    /** @var array<int, array<string, mixed>> $value */
-                    // Filter each replicator row to visible set-field keys only
-                    $filteredReplicatorValues[$handle] = $this->filterReplicatorRowsToVisibleFields(
-                        $value,
-                        $field
-                    );
-
-                    // Mark this replicator as visible (filtered rows already applied)
-                    $visibleHandles[] = $handle;
-                }
-
-                // Skip to next field (replicator branch already handled)
-                continue;
-            }
-
-            // Check if the field passes its display conditions
+            // Check if the field passes its display conditions (e.g. title_options equals hero)
             if ($this->fieldPassesConditions($field, $mergedValues)) {
                 // Mark this field as visible
                 $visibleHandles[] = $handle;
+
+                // A field that nests others (replicator or a type built on it, grid, group, Bard) has what it
+                // holds filtered by the inner fields' conditions; any other value comes back unchanged
+                if (\is_array($value)) {
+                    $filteredNestedValues[$handle] = $this->filterNestedFieldValue($field, $value);
+                }
             }
         }
 
@@ -315,17 +301,17 @@ class EntryValidator
         $filtered = Arr::only($mergedValues, $allowedKeys);
 
         // ---
-        // Apply filtered replicator values (each row had hidden fields removed).
+        // Apply filtered nested values (each row had hidden fields removed).
         // ---
 
-        // Apply each replicator's filtered rows into the result
-        foreach ($filteredReplicatorValues as $handle => $rows) {
-            // Apply this replicator's filtered rows to the result
-            $filtered[$handle] = $rows;
+        // Apply each nesting field's filtered values into the result
+        foreach ($filteredNestedValues as $handle => $nestedValue) {
+            // Apply this field's filtered values to the result
+            $filtered[$handle] = $nestedValue;
         }
 
         // Free locals before return
-        unset($fields, $filteredReplicatorValues);
+        unset($fields, $filteredNestedValues);
 
         // Return merged values restricted to visible fields, and the visible handles
         /** @var array<string, mixed> $filtered */
@@ -334,14 +320,14 @@ class EntryValidator
 
     /**
      * For a replicator field value (array of rows), filter each row to only include keys for
-     * fields that pass their display conditions within that row. Recursively filters nested
-     * replicators (e.g. items in a stacked block) so conditional fields like button_url
-     * are only validated when visible.
+     * fields that pass their display conditions within that row. Recursively filters the fields
+     * nested in a row (a replicator, grid, group or Bard field, e.g. items in a stacked block) so
+     * conditional fields like button_url are only validated when visible.
      *
      * @param  array<int, array<string, mixed>>  $rows  Replicator rows (type, enabled, set field values)
      * @param  Field  $field  Parent replicator field from the blueprint
      * @return array<int, array<string, mixed>> Rows with keys removed for set fields that fail display conditions (nested
-     *                                          replicators filtered recursively)
+     *                                          fields filtered recursively)
      */
     public function filterReplicatorRowsToVisibleFields(array $rows, Field $field): array
     {
@@ -387,68 +373,205 @@ class EntryValidator
             /** @var Fields $setFieldsCollection */
             $setFieldsCollection = $fieldtype->fields($setType, $index);
 
-            /** @var Collection<string, Field> $setFields */
-            $setFields = $setFieldsCollection->all();
-
-            // Always keep type, _id, and enabled; add handles that pass conditions
-            $visibleHandles = ['type', '_id', 'enabled'];
-
-            // Loop through set fields and collect handles that pass conditions
-            foreach ($setFields as $setField) {
-                // Check if this set field passes its conditions for this row
-                if ($this->fieldPassesConditions($setField, $row)) {
-                    // Add this field's handle to visible set
-                    $visibleHandles[] = $this->fieldHandle($setField);
-                }
-            }
-
-            // Keep only visible keys in this row
-            $filteredRow = Arr::only($row, $visibleHandles);
-
-            // Recursively filter nested replicator values (e.g. items in stacked block).
-            foreach ($setFields as $setField) {
-                // Get field handle for row value lookup
-                $handle = $this->fieldHandle($setField);
-
-                // ---
-                // Only process visible replicator fields
-                // ---
-
-                // Check if this handle is not in the visible set (skip non-visible fields).
-                // Strict, so numeric-string handles such as 10 and 1e1 stay distinct.
-                if (! \in_array($handle, $visibleHandles, true)) {
-                    // Skip to next set field (this one is not visible)
-                    continue;
-                }
-
-                // Get this field's value from the row
-                $nestedValue = $row[$handle] ?? null;
-
-                // ---
-                // Recursively filter nested replicator rows
-                // ---
-
-                // Check if this set field is a replicator and has an array value
-                if (
-                    $setField->type() === 'replicator'
-                    && \is_array($nestedValue)
-                ) {
-                    /** @var array<int, array<string, mixed>> $nestedValue */
-                    // Recursively filter nested replicator and assign result
-                    $filteredRow[$handle] = $this->filterReplicatorRowsToVisibleFields(
-                        $nestedValue,
-                        $setField
-                    );
-                }
-            }
-
-            // Store filtered row at original index
-            $filtered[$index] = $filteredRow;
+            // Store filtered row at original index (type, _id, and enabled are always kept)
+            $filtered[$index] = $this->filterRowToVisibleFields(
+                $setFieldsCollection,
+                $row,
+                ['type', '_id', 'enabled']
+            );
         }
 
         // Return filtered rows (visible set-field keys only per row)
         /** @var array<int, array<string, mixed>> $filtered */
         return $filtered;
+    }
+
+    /**
+     * Which kind of nesting field this is, by the class of its fieldtype rather than by its handle,
+     * so a fieldtype built on another one (a page builder on the replicator) is judged as its parent is.
+     *
+     * @param  Field  $field  Blueprint or set field
+     * @return 'bard'|'grid'|'group'|'replicator'|null The kind, or null when the field nests no other fields
+     */
+    private function nestedKind(Field $field): ?string
+    {
+        // A field of a type nobody registered is not a nesting field. Statamic's own preProcess reports it,
+        // and this check also runs before that, where an exception would escape the entry's error handling
+        try {
+            $fieldtype = $field->fieldtype();
+        } catch (FieldtypeNotFoundException) {
+            return null;
+        }
+
+        // Bard extends the replicator but holds a ProseMirror document, so it is asked first
+        if ($fieldtype instanceof Bard) {
+            return 'bard';
+        }
+
+        if ($fieldtype instanceof Replicator) {
+            return 'replicator';
+        }
+
+        if ($fieldtype instanceof Grid) {
+            return 'grid';
+        }
+
+        return $fieldtype instanceof Group ? 'group' : null;
+    }
+
+    /**
+     * Filter the value of a nesting field to the fields visible under their display conditions.
+     *
+     * @param  Field  $field  The nesting field
+     * @param  array<array-key, mixed>  $value  Its value
+     * @return array<array-key, mixed> The value, unchanged when the field nests no other fields
+     */
+    public function filterNestedFieldValue(Field $field, array $value): array
+    {
+        /** @var array<int, array<string, mixed>> $value */
+        return match ($this->nestedKind($field)) {
+            'replicator' => $this->filterReplicatorRowsToVisibleFields($value, $field),
+            'bard' => $this->filterBardNodesToVisibleFields($value, $field),
+            'grid' => $this->filterGridRowsToVisibleFields($value, $field),
+            'group' => $this->filterGroupValueToVisibleFields($value, $field),
+            default => $value,
+        };
+    }
+
+    /**
+     * Filter the set nodes of a Bard value to the fields visible within each set. The text nodes
+     * around them hold no fields and pass through.
+     *
+     * @param  array<array-key, mixed>  $nodes  ProseMirror nodes; a set keeps its field values under `attrs.values`
+     * @param  Field  $field  The Bard field
+     * @return array<array-key, mixed> The nodes, with hidden field values removed from each set
+     */
+    private function filterBardNodesToVisibleFields(array $nodes, Field $field): array
+    {
+        /** @var Bard $fieldtype */
+        $fieldtype = $field->fieldtype();
+
+        foreach ($nodes as $index => $node) {
+            // Only a set node holding a typed set of values carries fields; anything else is left as it is
+            $setType = data_get($node, 'type') === 'set' ? data_get($node, 'attrs.values.type') : null;
+            if (! \is_string($setType)) {
+                continue;
+            }
+
+            /** @var array<string, mixed> $values */
+            $values = data_get($node, 'attrs.values');
+
+            // The node's position in the document is the row index Statamic builds the set's fields with
+            /** @var Fields $setFields */
+            $setFields = $fieldtype->fields($setType, $index);
+
+            data_set($nodes[$index], 'attrs.values', $this->filterRowToVisibleFields($setFields, $values, ['type', '_id', 'enabled']));
+        }
+
+        return $nodes;
+    }
+
+    /**
+     * Filter each row of a grid to the fields visible within it.
+     *
+     * @param  array<array-key, mixed>  $rows  Grid rows
+     * @param  Field  $field  The grid field
+     * @return array<array-key, mixed> The rows, with hidden field values removed from each
+     */
+    private function filterGridRowsToVisibleFields(array $rows, Field $field): array
+    {
+        /** @var Grid $fieldtype */
+        $fieldtype = $field->fieldtype();
+
+        foreach ($rows as $index => $row) {
+            // A row that is not a list of field values holds nothing to filter
+            if (! \is_array($row)) {
+                continue;
+            }
+
+            /** @var Fields $rowFields */
+            $rowFields = $fieldtype->fields($index);
+
+            $rows[$index] = $this->filterRowToVisibleFields($rowFields, $row, ['_id']);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Filter the values of a group to the fields visible within it.
+     *
+     * @param  array<array-key, mixed>  $values  The group's field values
+     * @param  Field  $field  The group field
+     * @return array<array-key, mixed> The values, with hidden field values removed
+     */
+    private function filterGroupValueToVisibleFields(array $values, Field $field): array
+    {
+        /** @var Group $fieldtype */
+        $fieldtype = $field->fieldtype();
+
+        /** @var Fields $groupFields */
+        $groupFields = $fieldtype->fields();
+
+        return $this->filterRowToVisibleFields($groupFields, $values, []);
+    }
+
+    /**
+     * Keep the keys of one row, grid row or group that belong to a visible field, and filter what each
+     * visible nesting field inside it holds in the same way.
+     *
+     * @param  Fields  $rowFields  The fields the row holds
+     * @param  array<array-key, mixed>  $row  The row's values
+     * @param  list<string>  $alwaysKept  Keys kept whatever the fields say (set type, row id)
+     * @return array<array-key, mixed> The row with the values of hidden fields removed
+     */
+    private function filterRowToVisibleFields(Fields $rowFields, array $row, array $alwaysKept): array
+    {
+        /** @var Collection<string, Field> $setFields */
+        $setFields = $rowFields->all();
+
+        // Conditions read the row's values by field handle
+        /** @var array<string, mixed> $context */
+        $context = $row;
+
+        // Always keep the given keys; add handles that pass conditions
+        $visibleHandles = $alwaysKept;
+
+        // Loop through the fields and collect handles that pass conditions
+        foreach ($setFields as $setField) {
+            // Check if this field passes its conditions for this row
+            if ($this->fieldPassesConditions($setField, $context)) {
+                // Add this field's handle to visible set
+                $visibleHandles[] = $this->fieldHandle($setField);
+            }
+        }
+
+        // Keep only visible keys in this row
+        $filteredRow = Arr::only($row, $visibleHandles);
+
+        // Recursively filter the values of nesting fields (e.g. items in a stacked block).
+        foreach ($setFields as $setField) {
+            // Get field handle for row value lookup
+            $handle = $this->fieldHandle($setField);
+
+            // Check if this handle is not in the visible set (skip non-visible fields).
+            // Strict, so numeric-string handles such as 10 and 1e1 stay distinct.
+            if (! \in_array($handle, $visibleHandles, true)) {
+                // Skip to next field (this one is not visible)
+                continue;
+            }
+
+            // Get this field's value from the row
+            $nestedValue = $row[$handle] ?? null;
+
+            // Check if this field holds an array that may nest more fields
+            if (\is_array($nestedValue)) {
+                // Recursively filter it and assign result
+                $filteredRow[$handle] = $this->filterNestedFieldValue($setField, $nestedValue);
+            }
+        }
+
+        return $filteredRow;
     }
 
     /**

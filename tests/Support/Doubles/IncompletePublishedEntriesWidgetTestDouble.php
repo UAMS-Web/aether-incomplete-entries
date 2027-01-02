@@ -111,6 +111,17 @@ class IncompletePublishedEntriesWidgetTestDouble extends IncompletePublishedEntr
     }
 
     /**
+     * Expose the visibility filter for the value of any nesting field (replicator, grid, group or Bard).
+     *
+     * @param  array<array-key, mixed>  $value
+     * @return array<array-key, mixed>
+     */
+    public function exposeFilterNestedFieldValue(Field $field, array $value): array
+    {
+        return app(EntryValidator::class)->filterNestedFieldValue($field, $value);
+    }
+
+    /**
      * Expose the entry values gathered for validation (UAMS-Web/uams-statamic-archive#2544).
      *
      * @return array<string, mixed>
