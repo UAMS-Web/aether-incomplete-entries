@@ -13810,12 +13810,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git",
-                "reference": "d3eeb8d9fb8f61cb69eed127783ee4c9cbf97cf8"
+                "reference": "a03319fa704ade29ab6d7693b235d2c5b3b8cb53"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/patches-pest-plugin-mutate/zipball/d3eeb8d9fb8f61cb69eed127783ee4c9cbf97cf8",
-                "reference": "d3eeb8d9fb8f61cb69eed127783ee4c9cbf97cf8",
+                "url": "https://api.github.com/repos/UAMS-Web/patches-pest-plugin-mutate/zipball/a03319fa704ade29ab6d7693b235d2c5b3b8cb53",
+                "reference": "a03319fa704ade29ab6d7693b235d2c5b3b8cb53",
                 "shasum": ""
             },
             "require": {
@@ -13899,7 +13899,7 @@
                         },
                         {
                             "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-timeout-alone.patch",
-                            "description": "Run a mutant that is about to be scored a timeout in a --parallel run once more after every other child has ended, and score it a timeout only when it overruns then too; list each timed-out mutant with its file, line and change after the run; and scale every mutant child's limit by PEST_MUTATE_TIMEOUT_MULTIPLIER (a number of at least 1, default 1) (UAMS-Web/patches-pest-plugin-mutate#262)"
+                            "description": "Run a mutant that is about to be scored a timeout in a --parallel run once more after every other child has ended, and score it a timeout only when it overruns then too, starting no more such runs once they have taken 600 seconds and scoring the rest timed out; list each timed-out mutant with its file, line and change after the run; and scale every mutant child's limit by PEST_MUTATE_TIMEOUT_MULTIPLIER (a number from 1 to 100, default 1) (UAMS-Web/patches-pest-plugin-mutate#262)"
                         }
                     ]
                 }
@@ -13919,8 +13919,8 @@
                 "issues": "https://github.com/UAMS-Web/patches-pest-plugin-mutate/issues",
                 "source": "https://github.com/UAMS-Web/patches-pest-plugin-mutate"
             },
-            "time": "2027-01-02T13:29:57+00:00",
-            "published-time": "2027-01-02T13:30:08+00:00"
+            "time": "2027-01-02T13:45:24+00:00",
+            "published-time": "2027-01-02T13:45:31+00:00"
         }
     ],
     "aliases": [
