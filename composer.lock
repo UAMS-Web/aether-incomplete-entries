@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bbfd12c3191cb9ddbdfa311681f98403",
+    "content-hash": "7c77be58c1efed6a70bfaab85bab35fb",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13806,16 +13806,16 @@
         },
         {
             "name": "uams-web/patches-pest-plugin-mutate",
-            "version": "v1.7.1",
+            "version": "dev-262-timeout-names-margin",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git",
-                "reference": "0d791ac8d08ddbe4704825f0762a777dcda8b175"
+                "reference": "d3eeb8d9fb8f61cb69eed127783ee4c9cbf97cf8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/patches-pest-plugin-mutate/zipball/0d791ac8d08ddbe4704825f0762a777dcda8b175",
-                "reference": "0d791ac8d08ddbe4704825f0762a777dcda8b175",
+                "url": "https://api.github.com/repos/UAMS-Web/patches-pest-plugin-mutate/zipball/d3eeb8d9fb8f61cb69eed127783ee4c9cbf97cf8",
+                "reference": "d3eeb8d9fb8f61cb69eed127783ee4c9cbf97cf8",
                 "shasum": ""
             },
             "require": {
@@ -13896,6 +13896,10 @@
                         {
                             "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-render-original-once.patch",
                             "description": "Render the unchanged original once per file contents in Mutation::create() instead of once per mutant, so generating the mutants of a large file no longer parses and pretty-prints that file again for every one of them; the mutants, their ids and their diffs are unchanged (temporary; see UAMS-Web/patches-pest-plugin-mutate#240)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-timeout-alone.patch",
+                            "description": "Run a mutant that is about to be scored a timeout in a --parallel run once more after every other child has ended, and score it a timeout only when it overruns then too; list each timed-out mutant with its file, line and change after the run; and scale every mutant child's limit by PEST_MUTATE_TIMEOUT_MULTIPLIER (a number of at least 1, default 1) (UAMS-Web/patches-pest-plugin-mutate#262)"
                         }
                     ]
                 }
@@ -13915,13 +13919,22 @@
                 "issues": "https://github.com/UAMS-Web/patches-pest-plugin-mutate/issues",
                 "source": "https://github.com/UAMS-Web/patches-pest-plugin-mutate"
             },
-            "time": "2026-12-27T23:16:23+00:00",
-            "published-time": "2026-12-27T23:20:33+00:00"
+            "time": "2027-01-02T13:29:57+00:00",
+            "published-time": "2027-01-02T13:30:08+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "uams-web/patches-pest-plugin-mutate",
+            "version": "dev-262-timeout-names-margin",
+            "alias": "1.8.0",
+            "alias_normalized": "1.8.0.0"
+        }
+    ],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "uams-web/patches-pest-plugin-mutate": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

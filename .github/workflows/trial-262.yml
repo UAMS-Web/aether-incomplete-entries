@@ -1,0 +1,26 @@
+name: trial-262
+
+on:
+  push:
+    branches: [trial/patches-262]
+
+permissions:
+  contents: read
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: pcov
+      - run: composer install --no-interaction --no-progress
+      - name: Mutate the planted class
+        run: |
+          set +e
+          vendor/bin/pest tests/Unit/Trial262Test.php --mutate --covered-only --parallel --processes=4 2>&1 | tee mutate.log
+          echo "exit=${PIPESTATUS[0]}"
+          echo "mutated launches of the slow mutant: $(wc -l < "$(php -r 'echo sys_get_temp_dir();')/trial262-attempts")"
