@@ -1,0 +1,38 @@
+# Temporary trial of UAMS-Web/uams-ci-workflows#310 on a scratch branch. Never merged.
+name: Trial 309
+
+on:
+  push:
+    branches: [trial/patches-262]
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
+        with:
+          coverage: pcov
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+      - run: vendor/bin/pest tests/Unit/Trial262Test.php --coverage-php="$RUNNER_TEMP/mutate-coverage/report.php" || true
+      - uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/mutate-coverage/report.php
+          key: mutate-coverage-report-${{ steps.base.outputs.sha }}-${{ github.run_id }}
+
+  mutation:
+    needs: seed
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/mutate.yml@b7abb0920c796e74779362f6f5485ad9e5043532
+    with:
+      linux-only: true
+      mutate-paths: src
+      mutate-changed-coverage-command: vendor/bin/pest tests/Unit/Trial262Test.php --coverage-php="$MUTATE_COVERAGE_OUT"
+      mutate-changed-report-uncovered: true
+      mutate-timeout-multiplier: '101'
