@@ -4,9 +4,9 @@ A blueprint field can carry a display condition of the form `custom <name>:<para
 
 1. A name registered in the `custom_conditions` config key is used first, so a site can also replace a shipped condition.
 2. Otherwise one of the seven shipped ports below is used.
-3. A name with neither is treated as hidden, and a warning naming the condition and the field is logged.
+3. A name with neither counts as not met, and a warning naming the condition and the field is logged. A field shown `if` the condition is met is then hidden from the audit; a field under `unless` or `hide_when` is checked. The warning says "treating the field as hidden" in both cases.
 
-The text after `custom ` splits at the first `:`, and the parameters split at commas and are trimmed. A condition given as a bare string, with no target field, is evaluated on the sibling values alone, and the `custom ` prefix is optional there.
+The text after `custom ` splits at the first `:`, and the parameters split at commas and are trimmed. Text after a second `:` is dropped, so a parameter cannot hold a colon. A condition given as a bare string, with no target field, is evaluated on the sibling values alone, and the `custom ` prefix is optional there.
 
 ## Shipped conditions
 
@@ -47,4 +47,4 @@ It returns whether the field shows. The class is resolved from the container, so
 
 ## Invalid registrations
 
-An entry in `custom_conditions` that is not a non-empty name mapped to an existing class implementing the contract throws an `InvalidArgumentException` when the audit runs, naming the entry. A `custom_conditions` value that is not an array throws too. The scan stops at that point, so fix the entry before the next scan.
+An entry in `custom_conditions` that is not a non-empty name mapped to an existing class implementing the contract throws an `InvalidArgumentException` naming the entry. A `custom_conditions` value that is not an array throws too. The setting is read the first time a scan reaches a field with a `custom` condition: the scan stops there, and a scan that meets no such field finishes without noticing the entry.

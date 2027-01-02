@@ -40,4 +40,4 @@ Reload the dashboard. The widget lists each failing entry with its title, collec
 
 - [Limiting the audit](Limiting-the-audit.md): audit fewer entries per scan.
 - [Scheduling the scan yourself](Scheduling-the-scan-yourself.md): run the command on your own schedule.
-- [Adding a custom condition](Adding-a-custom-condition.md): stop the audit reporting fields your editors never see.
+- [Adding a custom condition](Adding-a-custom-condition.md): have the audit check fields your site shows or hides with its own JavaScript condition.

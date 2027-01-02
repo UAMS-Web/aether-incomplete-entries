@@ -61,7 +61,7 @@ EntryValidator: custom field condition has no server-side port; treating the fie
 
 with the `condition` and `field` it names.
 
-**Cause:** a blueprint field uses a `custom <name>` display condition that the add-on has no PHP port for. The audit treats the field as hidden, so the field is not validated.
+**Cause:** a blueprint field uses a `custom <name>` display condition that the add-on has no PHP port for. The audit counts the condition as not met: a field shown `if` it is met is not validated, and a field under `unless` or `hide_when` is validated even where editors do not see it. The message says "hidden" in both cases.
 
 **Fix:** register a port under that name in the `custom_conditions` config key. See [Adding a custom condition](Adding-a-custom-condition.md).
 
@@ -79,7 +79,7 @@ EntryValidator: field preProcess failed; treating entry as failing validation
 
 ## The scan throws about custom_conditions
 
-The scan stops with a message that begins `The aether-incomplete-entries.custom_conditions`.
+The scan stops, at the first field with a `custom` condition, with a message that begins `The aether-incomplete-entries.custom_conditions`.
 
 **Cause:** an entry in `custom_conditions` is not a condition name mapped to an existing class that implements `UAMSWeb\Aether\IncompleteEntries\Contracts\CustomCondition`, or the whole value is not an array. The message names the entry.
 
