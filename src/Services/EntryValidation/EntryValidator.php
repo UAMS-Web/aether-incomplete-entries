@@ -274,40 +274,16 @@ class EntryValidator
             // Get this field's value from merged entry data
             $value = Arr::get($mergedValues, $handle);
 
-            // ---
-            // Nesting field (replicator or a type built on it, grid, group, Bard): only include when the
-            // field's own conditions pass (e.g. title_options equals hero); then filter what it holds by
-            // the display conditions of the fields inside it.
-            // ---
-
-            // Check if the field nests other fields and has an array value
-            if (
-                // Statamic's preProcess turns an empty nesting value into a list, and a field that nests nothing
-                // gets the same visibility check on the other path, so `||` changes no result
-                // @pest-mutate-ignore: BooleanAndToBooleanOr
-                $this->nestedKind($field) !== null
-                && \is_array($value)
-            ) {
-                // Check if the field's own conditions pass (e.g. title_options equals hero)
-                if ($this->fieldPassesConditions($field, $mergedValues)) {
-                    // Filter the nested fields to the visible ones only
-                    $filteredNestedValues[$handle] = $this->filterNestedFieldValue(
-                        $field,
-                        $value
-                    );
-
-                    // Mark this field as visible (filtered nested values already applied)
-                    $visibleHandles[] = $handle;
-                }
-
-                // Skip to next field (nesting branch already handled)
-                continue;
-            }
-
-            // Check if the field passes its display conditions
+            // Check if the field passes its display conditions (e.g. title_options equals hero)
             if ($this->fieldPassesConditions($field, $mergedValues)) {
                 // Mark this field as visible
                 $visibleHandles[] = $handle;
+
+                // A field that nests others (replicator or a type built on it, grid, group, Bard) has what it
+                // holds filtered by the inner fields' conditions; any other value comes back unchanged
+                if (\is_array($value)) {
+                    $filteredNestedValues[$handle] = $this->filterNestedFieldValue($field, $value);
+                }
             }
         }
 
